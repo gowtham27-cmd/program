@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DRONEOPS // Access Console</title>
+<style>
+  :root{
+    --bg: #0a0d10;
+    --panel: #10151a;
+    --panel-line: #1c2530;
+    --accent: #4fe0c5;
+    --accent-dim: #2c7a6c;
+    --amber: #ffb454;
+    --text: #e6edf3;
+    --muted: #6b7785;
+    --danger: #ff6b6b;
+    --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+    --font-body: 'Inter', -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    overflow: hidden;
+  }
+
+  @media (max-width: 860px){
+    body{ grid-template-columns: 1fr; }
+  }
+
+  /* ---------- LEFT: TELEMETRY PANEL ---------- */
+  .telemetry{
+    position: relative;
+    background:
+      radial-gradient(circle at 30% 20%, rgba(79,224,197,0.08), transparent 45%),
+      var(--panel);
+    border-right: 1px solid var(--panel-line);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 48px;
+    overflow: hidden;
+  }
+
+  @media (max-width: 860px){ .telemetry{ display:none; } }
+
+  .grid-lines{
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--panel-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--panel-line) 1px, transparent 1px);
+    background-size: 42px 42px;
+    opacity: 0.35;
+    mask-image: radial-gradient(circle at 30% 30%, black 0%, transparent 75%);
+  }
+
+  .brand{
+    position: relative;
+    z-index: 2;
+  }
+
+  .brand .mark{
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.25em;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .mark .dot{
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 2.2s ease-in-out infinite;
+  }
+
+  @keyframes pulse{
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(0.8); }
+  }
+
+  .brand h1{
+    font-family: var(--font-mono);
+    font-size: 34px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-top: 18px;
+    line-height: 1.25;
+  }
+
+  .brand p{
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 12px;
+    max-width: 340px;
+    line-height: 1.6;
+  }
+
+  .radar{
+    position: relative;
+    width: 220px;
+    height: 220px;
+    margin: 0 auto;
+    z-index: 2;
+  }
+
+  .radar svg{ width: 100%; height: 100%; overflow: visible; }
+
+  .sweep{
+    transform-origin: 110px 110px;
+    animation: rotate 4s linear infinite;
+  }
+
+  @keyframes rotate{ to { transform: rotate(360deg); } }
+
+  .blip{
+    animation: blip-fade 4s ease-in-out infinite;
+  }
+  .blip:nth-child(1){ animation-delay: 0.2s; }
+  .blip:nth-child(2){ animation-delay: 1.6s; }
+  .blip:nth-child(3){ animation-delay: 2.9s; }
+
+  @keyframes blip-fade{
+    0%, 92%, 100% { opacity: 0; }
+    4%, 14% { opacity: 1; }
+  }
+
+  .readout{
+    position: relative;
+    z-index: 2;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    border-top: 1px solid var(--panel-line);
+    padding-top: 20px;
+  }
+
+  .readout .stat b{
+    display: block;
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .readout .stat.ok b{ color: var(--accent); }
+
+  /* ---------- RIGHT: LOGIN FORM ---------- */
+  .form-side{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+  }
+
+  .form-card{
+    width: 100%;
+    max-width: 380px;
+  }
+
+  .form-card .eyebrow{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .form-card h2{
+    font-size: 26px;
+    font-weight: 700;
+    margin-top: 10px;
+    margin-bottom: 6px;
+  }
+
+  .form-card .sub{
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 32px;
+  }
+
+  .field{
+    margin-bottom: 18px;
+  }
+
+  .field label{
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 7px;
+    letter-spacing: 0.02em;
+  }
+
+  .field .input-wrap{
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .field input{
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-radius: 6px;
+    padding: 12px 14px;
+    font-size: 14px;
+    color: var(--text);
+    font-family: var(--font-body);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .field input::placeholder{ color: #3d4753; }
+
+  .field input:focus{
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(79,224,197,0.14);
+  }
+
+  .field input:focus-visible{
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .toggle-visibility{
+    position: absolute;
+    right: 12px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+  }
+  .toggle-visibility:hover{ color: var(--accent); }
+
+  .row-between{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 26px;
+    font-size: 13px;
+  }
+
+  .checkbox-wrap{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+  }
+
+  .checkbox-wrap input{ accent-color: var(--accent); width: 14px; height: 14px; }
+
+  .row-between a{
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .row-between a:hover{ text-decoration: underline; }
+
+  button.submit{
+    width: 100%;
+    background: var(--accent);
+    color: #06110e;
+    border: none;
+    border-radius: 6px;
+    padding: 13px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.1s ease;
+    font-family: var(--font-mono);
+  }
+
+  button.submit:hover{ background: #6ce8d2; }
+  button.submit:active{ transform: scale(0.99); }
+  button.submit:focus-visible{ outline: 2px solid var(--text); outline-offset: 2px; }
+
+  .status-msg{
+    margin-top: 14px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    min-height: 16px;
+    color: var(--danger);
+  }
+  .status-msg.success{ color: var(--accent); }
+
+  .divider{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 28px 0;
+    color: var(--muted);
+    font-size: 11px;
+    font-family: var(--font-mono);
+    letter-spacing: 0.1em;
+  }
+  .divider::before, .divider::after{
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--panel-line);
+  }
+
+  .footer-note{
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .footer-note a{ color: var(--text); text-decoration: none; border-bottom: 1px dotted var(--muted); }
+</style>
+</head>
+<body>
+
+  <section class="telemetry">
+    <div class="grid-lines" aria-hidden="true"></div>
+
+    <div class="brand">
+      <div class="mark"><span class="dot"></span> DRONEOPS CONSOLE</div>
+      <h1>Ground control<br>starts here.</h1>
+      <p>Authenticate to reach live telemetry, mission queues, and fleet diagnostics.</p>
+    </div>
+
+    <div class="radar" aria-hidden="true">
+      <svg viewBox="0 0 220 220">
+        <circle cx="110" cy="110" r="90" stroke="var(--panel-line)" stroke-width="1" fill="none"/>
+        <circle cx="110" cy="110" r="60" stroke="var(--panel-line)" stroke-width="1" fill="none"/>
+        <circle cx="110" cy="110" r="30" stroke="var(--panel-line)" stroke-width="1" fill="none"/>
+        <line x1="110" y1="20" x2="110" y2="200" stroke="var(--panel-line)" stroke-width="1"/>
+        <line x1="20" y1="110" x2="200" y2="110" stroke="var(--panel-line)" stroke-width="1"/>
+
+        <g class="sweep">
+          <path d="M110 110 L110 20 A90 90 0 0 1 173 47 Z" fill="var(--accent)" opacity="0.16"/>
+          <line x1="110" y1="110" x2="110" y2="20" stroke="var(--accent)" stroke-width="1.5"/>
+        </g>
+
+        <circle class="blip" cx="150" cy="70" r="4" fill="var(--accent)"/>
+        <circle class="blip" cx="75" cy="140" r="4" fill="var(--amber)"/>
+        <circle class="blip" cx="140" cy="150" r="4" fill="var(--accent)"/>
+      </svg>
+    </div>
+
+    <div class="readout">
+      <div class="stat ok"><b>3</b>UNITS ONLINE</div>
+      <div class="stat"><b>128ms</b>LINK LATENCY</div>
+      <div class="stat ok"><b>SECURE</b>CHANNEL</div>
+    </div>
+  </section>
+
+  <section class="form-side">
+    <div class="form-card">
+      <div class="eyebrow">Restricted access</div>
+      <h2>Sign in to your console</h2>
+      <p class="sub">Enter your credentials to continue.</p>
+
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="email">Email</label>
+          <div class="input-wrap">
+            <input type="email" id="email" name="email" placeholder="you@fleetops.com" autocomplete="username" required>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <input type="password" id="password" name="password" placeholder="••••••••" autocomplete="current-password" required>
+            <button type="button" class="toggle-visibility" id="toggleBtn">SHOW</button>
+          </div>
+        </div>
+
+        <div class="row-between">
+          <label class="checkbox-wrap">
+            <input type="checkbox" id="remember" name="remember">
+            Keep me signed in
+          </label>
+          <a href="#">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="submit">AUTHENTICATE →</button>
+        <div class="status-msg" id="statusMsg" role="status" aria-live="polite"></div>
+      </form>
+
+      <div class="divider">OR</div>
+      <p class="footer-note">Need access? <a href="#">Request an invite</a></p>
+    </div>
+  </section>
+
+<script>
+  const form = document.getElementById('loginForm');
+  const toggleBtn = document.getElementById('toggleBtn');
+  const passwordInput = document.getElementById('password');
+  const statusMsg = document.getElementById('statusMsg');
+
+  toggleBtn.addEventListener('click', () => {
+    const isPassword = passwordInput.type === 'password';
+    passwordInput.type = isPassword ? 'text' : 'password';
+    toggleBtn.textContent = isPassword ? 'HIDE' : 'SHOW';
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const email = document.getElementById('email').value.trim();
+    const password = passwordInput.value;
+
+    statusMsg.classList.remove('success');
+
+    if (!email || !password) {
+      statusMsg.textContent = 'Email and password are both required.';
+      return;
+    }
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      statusMsg.textContent = 'That email address doesn\'t look right.';
+      return;
+    }
+
+    // Placeholder for real authentication — wire this up to your backend.
+    statusMsg.textContent = 'Credentials received. Connecting to console…';
+    statusMsg.classList.add('success');
+  });
+</script>
+
+</body>
+</html>
